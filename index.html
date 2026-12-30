@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kisi Brise-Soleil Kinetik — FiveM NUI</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Transparan penuh untuk FiveM NUI */
+    html, body {
+      font-family: 'Inter', sans-serif;
+      background: transparent !important;
+      color: #d8c3a5;
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      border-radius: 9999px;
+      background: #2a2621;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #d8c3a5;
+      border: 2px solid #141311;
+      box-shadow: 0 0 0 2px #9e5a3c;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #d8c3a5;
+      border: 2px solid #141311;
+      box-shadow: 0 0 0 2px #9e5a3c;
+    }
+
+    @keyframes introFadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes outroFadeDown {
+      from { opacity: 1; transform: translateY(0); }
+      to { opacity: 0; transform: translateY(12px); }
+    }
+    .intro-reveal {
+      opacity: 0;
+      animation: introFadeUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .outro-hide {
+      animation: outroFadeDown 0.65s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+    }
+    .intro-delay-1 { animation-delay: 0.15s; }
+    .intro-delay-2 { animation-delay: 0.55s; }
+
+    #standbyUI, #farewellUI {
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #standbyUI.is-hidden, #farewellUI.is-hidden {
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+    }
+
+    @keyframes breatheDot {
+      0%, 100% { opacity: 0.35; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.1); }
+    }
+    .standby-dot { animation: breatheDot 2.8s ease-in-out infinite; }
+
+    @keyframes seatbeltWarn {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .seatbelt-alert { animation: seatbeltWarn 1.2s ease-in-out infinite; }
+
+    #hiddenMenuOverlay {
+      transition: opacity 0.25s ease;
+    }
+    #hiddenMenuOverlay.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #hiddenMenuPanel {
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      transform: translateY(16px);
+      opacity: 0;
+    }
+    #hiddenMenuOverlay.is-open #hiddenMenuPanel {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="flex items-end justify-end p-6 sm:p-10">
+
+  <!-- Main FiveM HUD Container (Transparan, tanpa panel kontrol simulasi) -->
+  <div id="hud" class="w-full max-w-[460px] transition-opacity duration-300">
+    <section id="speedoCanvasArea" class="relative w-full py-1 select-none" title="Klik kanan untuk membuka menu">
+
+      <!-- Standby Overlay UI (Saat mesin mati) -->
+      <div id="standbyUI" class="absolute inset-0 z-10 flex flex-col items-center justify-center text-center pointer-events-none">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="w-2 h-2 rounded-full bg-[#9e5a3c] standby-dot"></span>
+          <span class="text-[10px] uppercase tracking-[0.35em] text-[#8a8073] font-medium">Standby</span>
+        </div>
+        <div id="standbyClock" class="text-4xl sm:text-5xl font-light tracking-wider tabular-nums text-[#d8c3a5]/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
+          00:00
+        </div>
+        <div class="w-32 h-px bg-gradient-to-r from-transparent via-[#9e5a3c]/60 to-transparent my-3"></div>
+        <p class="text-[9px] uppercase tracking-[0.28em] text-[#8a8073] drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">Brise-Soleil Offline</p>
+      </div>
+
+      <!-- Outro Farewell UI -->
+      <div id="farewellUI" class="absolute inset-0 z-20 flex flex-col items-center justify-center text-center pointer-events-none is-hidden">
+        <span class="text-[10px] uppercase tracking-[0.38em] text-[#9e5a3c] font-medium mb-1.5 drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]">Safe Rest</span>
+        <div id="farewellName" class="text-xl sm:text-2xl font-light uppercase tracking-[0.26em] text-[#d8c3a5] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+          See You
+        </div>
+        <div class="w-28 h-px bg-gradient-to-r from-transparent via-[#b89f7d]/60 to-transparent mt-3"></div>
+      </div>
+
+      <!-- Top Telemetry Row -->
+      <div class="flex items-start justify-between gap-4 mb-1 px-1 intro-reveal intro-delay-1 outro-hide drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]">
+        <div>
+          <span class="text-[9px] uppercase tracking-[0.24em] text-[#9e5a3c] font-semibold">Façade Louver System</span>
+          <div class="flex items-baseline gap-2 mt-0.5">
+            <span id="s7Speed" class="text-5xl font-semibold tabular-nums text-[#d8c3a5]">0</span>
+            <span id="s7SpeedUnit" class="text-[11px] uppercase tracking-[0.2em] text-[#8a8073]">mph</span>
+          </div>
+        </div>
+
+        <div class="text-right">
+          <div class="inline-flex items-center gap-2.5 border-b border-[#3d3730] pb-1">
+            <!-- Headlights indicator -->
+            <div id="headlightsIcon" class="text-[#8a8073] transition-colors" title="Headlights">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.2V16h6v-.3c0-.8.4-1.6 1-2.2A6 6 0 0 0 12 3z" />
+              </svg>
+            </div>
+            <span class="h-3 w-px bg-[#3d3730]"></span>
+            <div class="inline-flex items-center gap-1 text-[#8a8073]" title="Vehicle Health">
+              <span class="text-[9px] uppercase tracking-widest">HP</span>
+              <span id="s7HealthVal" class="text-[11px] font-semibold text-[#d8c3a5] tabular-nums">100%</span>
+            </div>
+            <span class="h-3 w-px bg-[#3d3730]"></span>
+            <div id="seatbeltIndicator" class="inline-flex items-center gap-1 text-[#c4724f] seatbelt-alert transition-colors" title="Seatbelt">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="5.5" r="2.2" />
+                <path d="M8.5 21v-7.5a3.5 3.5 0 0 1 7 0V21" />
+                <path d="M6.5 11.5l11 6.5" />
+              </svg>
+              <span class="text-[9px] uppercase tracking-widest font-semibold">Belt</span>
+            </div>
+            <span class="h-3 w-px bg-[#3d3730]"></span>
+            <span class="text-[9px] uppercase tracking-widest text-[#8a8073]">Gear</span>
+            <span id="s7Gear" class="text-sm font-semibold text-[#d8c3a5] tabular-nums">N</span>
+          </div>
+          <p class="mt-1.5 text-[11px] text-[#8a8073] tabular-nums">
+            <span id="s7Rpm" class="text-[#b89f7d] font-medium">0</span> RPM
+            <span class="mx-1.5 text-[#3d3730]">·</span>
+            <span id="s7Odo" class="text-[#8a8073]">0000000</span> <span id="s7OdoUnit">mi</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Kinetic Brise-Soleil SVG -->
+      <div class="w-full -my-2">
+        <svg id="briseSoleilSvg" viewBox="0 0 420 210" class="w-full h-auto block overflow-visible drop-shadow-[0_4px_12px_rgba(0,0,0,0.45)]" role="img" aria-label="Kisi Brise-Soleil Kinetik">
+          <defs>
+            <linearGradient id="cortenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#c4724f" />
+              <stop offset="50%" stop-color="#9e5a3c" />
+              <stop offset="100%" stop-color="#5e3422" />
+            </linearGradient>
+            <linearGradient id="timberGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#e5d5bc" />
+              <stop offset="50%" stop-color="#b89f7d" />
+              <stop offset="100%" stop-color="#6e5f4b" />
+            </linearGradient>
+          </defs>
+          <line id="datumLine" x1="16" y1="108" x2="404" y2="108" stroke="#9e5a3c" stroke-width="0.75" stroke-opacity="0" stroke-dasharray="6 4" />
+          <g id="finsBack"></g>
+          <g id="finsFront"></g>
+        </svg>
+      </div>
+
+      <!-- Bottom Indicators: Brand Tag (kiri) & Fuel (kanan) -->
+      <div id="bottomBarsRow" class="grid grid-cols-2 items-end gap-6 mt-1 px-1 intro-reveal intro-delay-2 outro-hide transition-opacity duration-300 drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">
+        <div id="brandTag" class="text-[9px] uppercase tracking-[0.22em] text-[#8a8073] truncate">
+          Brothers Company Ltd.
+        </div>
+        <div>
+          <div class="flex justify-between text-[9px] uppercase tracking-[0.2em] text-[#8a8073] mb-1">
+            <span>Fuel</span>
+            <span id="s7FuelVal" class="text-[#d8c3a5] tabular-nums">100%</span>
+          </div>
+          <div class="h-1 w-full rounded-full bg-[#2a2621]/90 overflow-hidden">
+            <div id="s7FuelBar" class="h-full rounded-full bg-[#b89f7d] transition-all duration-150" style="width: 100%;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Hidden Menu Overlay (Klik kanan pada speedometer) -->
+  <div id="hiddenMenuOverlay" class="fixed inset-0 z-50 bg-[#0d0c0a]/60 backdrop-blur-sm opacity-0 pointer-events-none flex items-end sm:items-center justify-center p-4">
+    <div id="hiddenMenuPanel" class="w-full max-w-md rounded-2xl border border-[#3d3730] bg-[#1a1815] p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#2e2a25] pb-3 mb-4">
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.24em] text-[#9e5a3c] font-semibold">Hidden Menu</span>
+          <h2 class="text-sm font-medium text-[#d8c3a5] mt-0.5">Pengaturan Kisi &amp; Audio</h2>
+        </div>
+        <button id="closeMenuBtn" type="button"
+          class="px-3 py-1.5 rounded-full text-[11px] uppercase tracking-wider border border-[#3d3730] text-[#8a8073] hover:text-[#d8c3a5] hover:border-[#9e5a3c] transition-all cursor-pointer">
+          Tutup
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#141311] border border-[#2e2a25] mb-5">
+        <button id="tabSettingsBtn" type="button"
+          class="px-3 py-2 rounded-lg text-[11px] uppercase tracking-wider font-medium bg-[#9e5a3c]/20 text-[#d8c3a5] border border-[#9e5a3c]/60 transition-all cursor-pointer">
+          Settings
+        </button>
+        <button id="tabMinigameBtn" type="button"
+          class="px-3 py-2 rounded-lg text-[11px] uppercase tracking-wider font-medium text-[#8a8073] border border-transparent hover:text-[#d8c3a5] transition-all cursor-pointer">
+          Minigame
+        </button>
+      </div>
+
+      <!-- Panel 1: Settings -->
+      <div id="menuPanelSettings" class="space-y-5">
+        <div>
+          <label for="menuOwnerInput" class="block text-[11px] uppercase tracking-wider text-[#8a8073] mb-2">Owner Name</label>
+          <input id="menuOwnerInput" type="text" maxlength="28" value="" placeholder="Enter owner name"
+            class="w-full rounded-lg border border-[#3d3730] bg-[#141311] px-3 py-2 text-xs text-[#d8c3a5] placeholder-[#6e655a] focus:border-[#9e5a3c] focus:outline-none transition-colors" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-[11px] mb-2">
+            <span class="uppercase tracking-wider text-[#8a8073]">Master Volume</span>
+            <span id="menuVolumeLabel" class="text-[#d8c3a5] tabular-nums">100%</span>
+          </div>
+          <input id="menuVolumeSlider" type="range" min="0" max="100" value="100" />
+        </div>
+
+        <div class="flex items-center justify-between py-1">
+          <div>
+            <div class="text-xs text-[#d8c3a5]">Seatbelt Chime</div>
+            <div class="text-[10px] text-[#8a8073]">Suara peringatan saat sabuk lepas</div>
+          </div>
+          <button id="menuChimeBtn" type="button"
+            class="px-4 py-1.5 rounded-full text-[11px] uppercase tracking-wider border border-[#9e5a3c] bg-[#9e5a3c]/15 text-[#d8c3a5] transition-all cursor-pointer">
+            ON
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between py-1">
+          <div>
+            <div class="text-xs text-[#d8c3a5]">Bar Bawah (Fuel)</div>
+            <div class="text-[10px] text-[#8a8073]">Sembunyikan untuk tampilan ultra minimalis</div>
+          </div>
+          <button id="menuBarsBtn" type="button"
+            class="px-4 py-1.5 rounded-full text-[11px] uppercase tracking-wider border border-[#9e5a3c] bg-[#9e5a3c]/15 text-[#d8c3a5] transition-all cursor-pointer">
+            Tampil
+          </button>
+        </div>
+
+        <div class="pt-2 border-t border-[#2e2a25]">
+          <div class="flex items-center justify-between mb-2.5">
+            <div>
+              <div class="text-xs text-[#d8c3a5]">Palet Warna</div>
+              <div class="text-[10px] text-[#8a8073]">Selaras dengan tema arsitektur kisi</div>
+            </div>
+            <span id="menuThemeName" class="text-[10px] uppercase tracking-wider text-[#b89f7d]">Corten &amp; Sand</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" data-theme="corten" title="Corten & Sand"
+              class="theme-swatch flex flex-col items-center gap-1.5 p-2 rounded-xl border border-[#9e5a3c] bg-[#141311] transition-all cursor-pointer">
+              <span class="flex w-full h-3 rounded-full overflow-hidden">
+                <span class="w-1/2 h-full" style="background:#c4724f"></span>
+                <span class="w-1/2 h-full" style="background:#e5d5bc"></span>
+              </span>
+              <span class="text-[9px] uppercase tracking-wider text-[#d8c3a5]">Corten</span>
+            </button>
+            <button type="button" data-theme="slate" title="Slate & Mist"
+              class="theme-swatch flex flex-col items-center gap-1.5 p-2 rounded-xl border border-[#3d3730] bg-[#141311] hover:border-[#8a8073] transition-all cursor-pointer">
+              <span class="flex w-full h-3 rounded-full overflow-hidden">
+                <span class="w-1/2 h-full" style="background:#5b9bd5"></span>
+                <span class="w-1/2 h-full" style="background:#dbeafe"></span>
+              </span>
+              <span class="text-[9px] uppercase tracking-wider text-[#8a8073]">Slate</span>
+            </button>
+            <button type="button" data-theme="moss" title="Emerald & Brass"
+              class="theme-swatch flex flex-col items-center gap-1.5 p-2 rounded-xl border border-[#3d3730] bg-[#141311] hover:border-[#8a8073] transition-all cursor-pointer">
+              <span class="flex w-full h-3 rounded-full overflow-hidden">
+                <span class="w-1/2 h-full" style="background:#2e9e6b"></span>
+                <span class="w-1/2 h-full" style="background:#d1fae5"></span>
+              </span>
+              <span class="text-[9px] uppercase tracking-wider text-[#8a8073]">Emerald</span>
+            </button>
+            <button type="button" data-theme="obsidian" title="Crimson & Silver"
+              class="theme-swatch flex flex-col items-center gap-1.5 p-2 rounded-xl border border-[#3d3730] bg-[#141311] hover:border-[#8a8073] transition-all cursor-pointer">
+              <span class="flex w-full h-3 rounded-full overflow-hidden">
+                <span class="w-1/2 h-full" style="background:#b8324f"></span>
+                <span class="w-1/2 h-full" style="background:#f3e5e8"></span>
+              </span>
+              <span class="text-[9px] uppercase tracking-wider text-[#8a8073]">Crimson</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 2: Minigame (Louver Breaker) -->
+      <div id="menuPanelMinigame" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs text-[#d8c3a5] font-medium">Louver Breaker</div>
+            <div class="text-[10px] text-[#8a8073]">Geser papan dengan mouse / sentuh / panah</div>
+          </div>
+          <div class="flex items-center gap-4 text-right tabular-nums">
+            <div>
+              <div class="text-[9px] uppercase tracking-widest text-[#8a8073]">Score</div>
+              <div id="mgScore" class="text-lg font-semibold text-[#d8c3a5]">0</div>
+            </div>
+            <div>
+              <div class="text-[9px] uppercase tracking-widest text-[#8a8073]">Best</div>
+              <div id="mgBest" class="text-lg font-semibold text-[#9e5a3c]">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative w-full aspect-[4/3] rounded-xl bg-[#141311] border border-[#2e2a25] overflow-hidden touch-none">
+          <canvas id="mgCanvas" class="block w-full h-full"></canvas>
+        </div>
+
+        <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-[#8a8073]">
+          <span id="mgStatus">Ready</span>
+          <span id="mgBricksLeft">0 Bricks</span>
+        </div>
+
+        <button id="mgActionBtn" type="button"
+          class="w-full py-3 rounded-xl text-xs font-semibold uppercase tracking-[0.22em] border border-[#9e5a3c] bg-[#9e5a3c]/20 text-[#d8c3a5] hover:bg-[#9e5a3c]/30 active:scale-[0.98] transition-all cursor-pointer">
+          Start
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================
+       PENGATURAN — sama seperti script FiveM Anda
+       ========================================================== */
+    const CONFIG = {
+      companyTag: 'Brothers Company Ltd.',
+      seatbeltSound: 'carseatbeltwarning.mp3',
+      seatbeltVolume: 1,
+      warnOnlyWhenEngineOn: true,
+      gearCount: 8,
+      reverseSpeed: 0.6,
+      rpmScaleMax: 9,
+      redline: 0.8,
+      lowFuel: 0.2,
+      lowHealth: 0.3,
+      odometerUnit: 'mi',
+      rpmInput: 'auto'
+    };
+
+    const SCALES = {
+      0: { factor: 3.6,      unit: 'km/h',  max: 180 },
+      1: { factor: 2.236936, unit: 'mph',   max: 112 },
+      2: { factor: 1.943844, unit: 'knots', max: 98 }
+    };
+
+    const THEMES = {
+      corten: {
+        name: 'Corten & Sand',
+        bg: '#141311', panelBg: '#1a1815', controlBg: '#141311',
+        border: '#2e2a25', borderStrong: '#3d3730',
+        text: '#d8c3a5', muted: '#8a8073',
+        accent: '#9e5a3c', accentBright: '#c4724f', timberText: '#b89f7d',
+        corten: ['#c4724f', '#9e5a3c', '#5e3422'],
+        timber: ['#e5d5bc', '#b89f7d', '#6e5f4b'],
+        datum: '#9e5a3c',
+        bricks: ['#c4724f', '#9e5a3c', '#b89f7d', '#e5d5bc']
+      },
+      slate: {
+        name: 'Slate & Mist',
+        bg: '#0e141b', panelBg: '#141d27', controlBg: '#0e141b',
+        border: '#203042', borderStrong: '#2e445c',
+        text: '#dbeafe', muted: '#83a4c7',
+        accent: '#4f8dc4', accentBright: '#78b0e3', timberText: '#a5c4e0',
+        corten: ['#78b0e3', '#4f8dc4', '#264f73'],
+        timber: ['#dbeafe', '#a5c4e0', '#4f6d8a'],
+        datum: '#4f8dc4',
+        bricks: ['#78b0e3', '#4f8dc4', '#a5c4e0', '#dbeafe']
+      },
+      moss: {
+        name: 'Emerald & Brass',
+        bg: '#0d1512', panelBg: '#13201b', controlBg: '#0d1512',
+        border: '#1d362d', borderStrong: '#294d3f',
+        text: '#d1fae5', muted: '#73a893',
+        accent: '#2e9e6b', accentBright: '#4ec991', timberText: '#9bd1b9',
+        corten: ['#4ec991', '#2e9e6b', '#175438'],
+        timber: ['#d1fae5', '#9bd1b9', '#497360'],
+        datum: '#2e9e6b',
+        bricks: ['#4ec991', '#2e9e6b', '#9bd1b9', '#d1fae5']
+      },
+      obsidian: {
+        name: 'Crimson & Silver',
+        bg: '#140f11', panelBg: '#1e1518', controlBg: '#140f11',
+        border: '#362128', borderStrong: '#4f2f39',
+        text: '#f3e5e8', muted: '#ad8790',
+        accent: '#b8324f', accentBright: '#e05875', timberText: '#d4b4bc',
+        corten: ['#e05875', '#b8324f', '#661a2a'],
+        timber: ['#f3e5e8', '#d4b4bc', '#73575e'],
+        datum: '#b8324f',
+        bricks: ['#e05875', '#b8324f', '#d4b4bc', '#f3e5e8']
+      }
+    };
+
+    // Data dari server FiveM
+    const data = {
+      engine: false,
+      seatbelts: false,
+      speed: 0,      // m/s
+      speedMode: 1,  // 0: km/h, 1: mph, 2: knots
+      rpm: 0,        // 0..1
+      fuel: 1,       // 0..1
+      health: 1,     // 0..1
+      gear: 0,
+      lights: 0,     // 0: off, 1: on, 2: high beam
+      odometer: 0    // mi
+    };
+
+    const state = {
+      smoothSpeed: 0,
+      smoothRpm: 0,
+      smoothHealth: 100,
+      phase: 0,
+      introElapsed: 0,
+      isOutro: true,
+      outroElapsed: 10,
+      crashIntensity: 0,
+      reverseLatched: false,
+      healthSeen: false,
+      lastHealth: 1,
+      masterVolume: 1,
+      chimeEnabled: true,
+      showBottomBars: true,
+      ownerName: '',
+      theme: 'corten'
+    };
+
+    const FIN_COUNT = 22;
+    const backFins = [];
+    const frontFins = [];
+    let ready = false;
+    let standbyTimer = null;
+    let farewellTimer = null;
+
+    const clamp01 = n => Math.min(1, Math.max(0, Number(n) || 0));
+    const getEl = id => document.getElementById(id);
+    function toBool(v) {
+      if (typeof v === 'string') {
+        const t = v.trim().toLowerCase();
+        return !(t === '' || t === 'false' || t === '0' || t === 'off' || t === 'null' || t === 'undefined');
+      }
+      return !!v;
+    }
+
+    /* ---------- Audio ---------- */
+    function getAudioCtx() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!window._bsAudioCtx) window._bsAudioCtx = new AudioCtx();
+      if (window._bsAudioCtx.state === 'suspended') window._bsAudioCtx.resume();
+      return window._bsAudioCtx;
+    }
+
+    function playScaleSequence(isIntro) {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx || state.masterVolume <= 0) return;
+        const baseScale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+        const activeCount = Math.max(1, Math.min(FIN_COUNT, Math.ceil(clamp01(data.health) * FIN_COUNT)));
+        const now = ctx.currentTime + 0.02;
+        const stepDelay = isIntro ? 0.032 : 0.048;
+        const noteDur = isIntro ? 0.42 : 0.62;
+        const tailOffset = isIntro ? 0 : 0.14;
+        for (let i = 0; i < activeCount; i++) {
+          const finIndex = isIntro ? i : (activeCount - 1 - i);
+          const scaleIdx = Math.min(baseScale.length - 1, Math.floor((finIndex / Math.max(1, FIN_COUNT - 1)) * (baseScale.length - 1)));
+          const t = now + tailOffset + i * stepDelay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseScale[scaleIdx], t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.035 * state.masterVolume), t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + noteDur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + noteDur + 0.03);
+        }
+      } catch (e) {}
+    }
+
+    function playCrashSound() {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx || state.masterVolume <= 0) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(115, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.28);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.14 * state.masterVolume), now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.34);
+      } catch (e) {}
+    }
+
+    let seatbeltLoopTimer = null;
+    function playSeatbeltChime() {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx || state.masterVolume <= 0) return;
+        const now = ctx.currentTime;
+        [659.25, 523.25].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const t = now + idx * 0.16;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.04 * state.masterVolume), t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.38);
+        });
+      } catch (e) {}
+    }
+
+    function syncSeatbeltAlarm() {
+      const warnNow = !data.seatbelts && (!CONFIG.warnOnlyWhenEngineOn || data.engine);
+      const shouldRing = warnNow && state.chimeEnabled && state.masterVolume > 0;
+      if (shouldRing) {
+        if (!seatbeltLoopTimer) {
+          playSeatbeltChime();
+          seatbeltLoopTimer = setInterval(() => {
+            const stillWarn = !data.seatbelts && (!CONFIG.warnOnlyWhenEngineOn || data.engine);
+            if (stillWarn && state.chimeEnabled && state.masterVolume > 0) playSeatbeltChime();
+          }, 2600);
+        }
+      } else if (seatbeltLoopTimer) {
+        clearInterval(seatbeltLoopTimer);
+        seatbeltLoopTimer = null;
+      }
+    }
+
+    /* ---------- SVG Fins ---------- */
+    function initFins() {
+      const finsBackGroup = getEl('finsBack');
+      const finsFrontGroup = getEl('finsFront');
+      if (!finsBackGroup || !finsFrontGroup) return;
+      const svgNS = 'http://www.w3.org/2000/svg';
+      finsBackGroup.innerHTML = '';
+      finsFrontGroup.innerHTML = '';
+      backFins.length = 0;
+      frontFins.length = 0;
+      const startX = 28, endX = 392, step = (endX - startX) / (FIN_COUNT - 1);
+      for (let i = 0; i < FIN_COUNT; i++) {
+        const x = startX + i * step;
+        const norm = i / (FIN_COUNT - 1);
+        const baseTop = 50 - Math.sin(norm * Math.PI * 1.35) * 18 + Math.cos(norm * Math.PI * 2.2) * 5;
+        const baseBottom = 160 + Math.sin(norm * Math.PI * 1.2) * 16 - Math.cos(norm * Math.PI * 1.8) * 6;
+        const baseHeight = Math.max(40, baseBottom - baseTop);
+        const midY = (baseTop + baseBottom) / 2;
+
+        const backRect = document.createElementNS(svgNS, 'rect');
+        backRect.setAttribute('x', (x - 2).toFixed(1));
+        backRect.setAttribute('y', (baseTop + 6).toFixed(1));
+        backRect.setAttribute('width', '5.5');
+        backRect.setAttribute('height', (baseHeight - 10).toFixed(1));
+        backRect.setAttribute('rx', '2.5');
+        backRect.setAttribute('fill', '#2a2621');
+        backRect.setAttribute('opacity', '0');
+        finsBackGroup.appendChild(backRect);
+        backFins.push({ el: backRect, x, baseTop, baseHeight, midY });
+
+        const frontRect = document.createElementNS(svgNS, 'rect');
+        frontRect.setAttribute('x', (x - 3.5).toFixed(1));
+        frontRect.setAttribute('y', baseTop.toFixed(1));
+        frontRect.setAttribute('width', '7');
+        frontRect.setAttribute('height', baseHeight.toFixed(1));
+        frontRect.setAttribute('rx', '3');
+        frontRect.setAttribute('fill', 'url(#timberGrad)');
+        frontRect.setAttribute('opacity', '0');
+        finsFrontGroup.appendChild(frontRect);
+        frontFins.push({ el: frontRect, x, baseTop, baseHeight, midY });
+      }
+    }
+
+    /* ---------- Render Functions ---------- */
+    function updateStandbyClock() {
+      const el = getEl('standbyClock');
+      if (!el) return;
+      const now = new Date();
+      el.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function renderSpeed() {
+      if (!ready) return;
+      const sc = SCALES[data.speedMode] || SCALES[1];
+      const val = data.speed * sc.factor;
+      const elSpd = getEl('s7Speed');
+      const elUnit = getEl('s7SpeedUnit');
+      if (elSpd) elSpd.textContent = Math.round(val);
+      if (elUnit) elUnit.textContent = sc.unit;
+      renderGear();
+    }
+
+    function renderRpm() {
+      if (!ready) return;
+      const elRpm = getEl('s7Rpm');
+      if (elRpm) elRpm.textContent = Math.round(data.rpm * CONFIG.rpmScaleMax * 1000);
+    }
+
+    function renderFuel() {
+      if (!ready) return;
+      const pct = Math.round(clamp01(data.fuel) * 100);
+      const val = getEl('s7FuelVal');
+      const bar = getEl('s7FuelBar');
+      if (val) val.textContent = `${pct}%`;
+      if (bar) bar.style.width = `${pct}%`;
+    }
+
+    function renderHealth() {
+      if (!ready) return;
+      const pct = Math.round(clamp01(data.health) * 100);
+      const val = getEl('s7HealthVal');
+      if (val) val.textContent = `${pct}%`;
+    }
+
+    function renderGear() {
+      if (!ready) return;
+      const g = Math.min(CONFIG.gearCount, Math.max(0, Math.floor(Number(data.gear) || 0)));
+      let text = 'N';
+      if (g > 0) {
+        state.reverseLatched = false;
+        text = String(g);
+      } else {
+        if (data.speed >= CONFIG.reverseSpeed) state.reverseLatched = true;
+        else if (data.speed < CONFIG.reverseSpeed / 3) state.reverseLatched = false;
+        text = state.reverseLatched ? 'R' : 'N';
+      }
+      const elGear = getEl('s7Gear');
+      if (elGear) elGear.textContent = text;
+    }
+
+    function renderLights() {
+      if (!ready) return;
+      const icon = getEl('headlightsIcon');
+      if (!icon) return;
+      const t = THEMES[state.theme] || THEMES.corten;
+      icon.style.color = data.lights === 2 ? '#e5f0ff' : (data.lights === 1 ? t.text : t.muted);
+    }
+
+    function renderSeatbelt() {
+      if (!ready) return;
+      const ind = getEl('seatbeltIndicator');
+      const warnNow = !data.seatbelts && (!CONFIG.warnOnlyWhenEngineOn || data.engine);
+      if (ind) {
+        const t = THEMES[state.theme] || THEMES.corten;
+        ind.classList.toggle('seatbelt-alert', warnNow);
+        ind.style.color = data.seatbelts ? t.timberText : (warnNow ? t.accentBright : t.muted);
+      }
+      syncSeatbeltAlarm();
+    }
+
+    function renderOdometer() {
+      if (!ready) return;
+      const km = CONFIG.odometerUnit === 'km';
+      const val = km ? data.odometer * 1.609344 : data.odometer;
+      const elOdo = getEl('s7Odo');
+      const elUnit = getEl('s7OdoUnit');
+      if (elOdo) elOdo.textContent = String(Math.floor(val)).padStart(7, '0');
+      if (elUnit) elUnit.textContent = km ? 'km' : 'mi';
+    }
+
+    function renderEngineTransition(wasOn) {
+      const standbyUI = getEl('standbyUI');
+      const farewellUI = getEl('farewellUI');
+      const farewellName = getEl('farewellName');
+      if (standbyTimer) { clearTimeout(standbyTimer); standbyTimer = null; }
+      if (farewellTimer) { clearTimeout(farewellTimer); farewellTimer = null; }
+
+      if (data.engine && !wasOn) {
+        state.isOutro = false;
+        state.outroElapsed = 0;
+        state.introElapsed = 0;
+        if (standbyUI) standbyUI.classList.add('is-hidden');
+        if (farewellUI) farewellUI.classList.add('is-hidden');
+        document.querySelectorAll('.intro-reveal').forEach(el => {
+          el.classList.remove('outro-hide');
+          el.style.animation = 'none';
+          void el.offsetWidth;
+          el.style.animation = '';
+        });
+        playScaleSequence(true);
+      } else if (!data.engine && wasOn) {
+        state.isOutro = true;
+        state.outroElapsed = 0;
+        const activeCount = Math.max(1, Math.min(FIN_COUNT, Math.ceil(clamp01(data.health) * FIN_COUNT)));
+        const finsCloseMs = Math.round(((activeCount - 1) * 48) + 620 + 140);
+        const ownerText = (state.ownerName || '').trim();
+        if (farewellName) farewellName.textContent = ownerText ? `See You, ${ownerText}` : 'See You';
+        if (farewellUI) farewellUI.classList.add('is-hidden');
+        if (standbyUI) standbyUI.classList.add('is-hidden');
+        farewellTimer = setTimeout(() => {
+          if (!data.engine && farewellUI) farewellUI.classList.remove('is-hidden');
+        }, finsCloseMs);
+        standbyTimer = setTimeout(() => {
+          if (!data.engine) {
+            if (farewellUI) farewellUI.classList.add('is-hidden');
+            if (standbyUI) standbyUI.classList.remove('is-hidden');
+          }
+        }, finsCloseMs + 1900);
+        document.querySelectorAll('.intro-reveal').forEach(el => {
+          el.classList.remove('outro-hide');
+          void el.offsetWidth;
+          el.classList.add('outro-hide');
+        });
+        playScaleSequence(false);
+      }
+      renderSeatbelt();
+    }
+
+    function renderAll() {
+      renderSpeed(); renderRpm(); renderFuel(); renderHealth();
+      renderGear(); renderLights(); renderSeatbelt(); renderOdometer();
+    }
+
+    /* ---------- FiveM Public API ---------- */
+    function setEngine(on) {
+      const was = data.engine;
+      data.engine = toBool(on);
+      if (ready && data.engine !== was) renderEngineTransition(was);
+    }
+    function setSpeed(speed) {
+      data.speed = Math.abs(Number(speed) || 0);
+      renderSpeed();
+    }
+    function setRPM(rpm) {
+      const n = Number(rpm) || 0;
+      const raw = CONFIG.rpmInput === 'raw' || (CONFIG.rpmInput === 'auto' && n > 1.5);
+      data.rpm = clamp01(raw ? n / (CONFIG.rpmScaleMax * 1000) : n);
+      renderRpm();
+    }
+    function setFuel(fuel) {
+      data.fuel = clamp01(fuel);
+      renderFuel();
+    }
+    function setHealth(health) {
+      const v = clamp01(health);
+      if (ready && state.healthSeen && v < state.lastHealth - 0.015) {
+        state.crashIntensity = 1.0;
+        playCrashSound();
+      }
+      state.healthSeen = true;
+      state.lastHealth = v;
+      data.health = v;
+      renderHealth();
+    }
+    function setGear(gear) {
+      data.gear = gear;
+      renderGear();
+    }
+    function setHeadlights(level) {
+      data.lights = Number(level) || 0;
+      renderLights();
+    }
+    function setLeftIndicator() {}
+    function setRightIndicator() {}
+    function setSeatbelts(on) {
+      data.seatbelts = toBool(on);
+      renderSeatbelt();
+    }
+    function setSpeedMode(mode) {
+      data.speedMode = SCALES[mode] ? Number(mode) : 1;
+      renderSpeed();
+    }
+    function setOdometer(distance) {
+      data.odometer = Math.max(0, Number(distance) || 0);
+      renderOdometer();
+    }
+    function setVisible(visible) {
+      const v = toBool(visible);
+      const hud = getEl('hud');
+      if (hud) hud.style.opacity = v ? '1' : '0';
+      if (!v && seatbeltLoopTimer) { clearInterval(seatbeltLoopTimer); seatbeltLoopTimer = null; }
+      else renderSeatbelt();
+    }
+
+    const API_NAMES = ['setEngine', 'setSpeed', 'setRPM', 'setFuel', 'setHealth', 'setGear',
+      'setHeadlights', 'setLeftIndicator', 'setRightIndicator', 'setSeatbelts',
+      'setSpeedMode', 'setOdometer', 'setVisible'];
+
+    window.addEventListener('message', ev => {
+      const d = ev.data;
+      if (!d || typeof d !== 'object') return;
+      const name = d.action || d.type || d.fn || d.name;
+      if (!API_NAMES.includes(name) || typeof window[name] !== 'function') return;
+      const args = Array.isArray(d.args) ? d.args : [d.value !== undefined ? d.value : (d.state !== undefined ? d.state : d.data)];
+      window[name].apply(window, args);
+    });
+
+    /* ---------- Kinetic Louver Animation Loop ---------- */
+    let lastTimestamp = 0;
+    function animate(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      const sc = SCALES[data.speedMode] || SCALES[1];
+      const targetSpeed = data.speed * sc.factor;
+      const lerpRate = Math.min(1, dt * 6);
+      state.smoothSpeed += (Math.min(sc.max, targetSpeed) - state.smoothSpeed) * lerpRate;
+      state.smoothRpm += (data.rpm - state.smoothRpm) * lerpRate;
+      state.smoothHealth += (clamp01(data.health) * 100 - state.smoothHealth) * lerpRate;
+
+      if (state.crashIntensity > 0) state.crashIntensity = Math.max(0, state.crashIntensity - dt * 1.55);
+
+      const speedNorm = Math.min(1, state.smoothSpeed / Math.max(1, sc.max));
+      const rpmNorm = clamp01(state.smoothRpm);
+      state.phase += dt * (0.65 + Math.pow(rpmNorm, 1.35) * 6.5 + Math.pow(speedNorm, 1.2) * 5.0);
+      if (state.isOutro) state.outroElapsed += dt;
+      else state.introElapsed += dt;
+
+      const ampY = 4 + speedNorm * 22 + rpmNorm * 8;
+      const tiltAmp = 1.6 + rpmNorm * 14 + speedNorm * 8;
+      const activeFinCutoff = speedNorm * FIN_COUNT;
+      const visibleFinCount = (state.smoothHealth / 100) * FIN_COUNT;
+      const damageRatio = Math.max(0, Math.min(1, 1 - state.smoothHealth / 100));
+
+      const datumLine = getEl('datumLine');
+      if (datumLine) {
+        const datumY = 108 - speedNorm * 12 + Math.sin(state.phase * 0.45) * 1.5;
+        datumLine.setAttribute('y1', datumY.toFixed(1));
+        datumLine.setAttribute('y2', datumY.toFixed(1));
+        const datumReveal = state.isOutro ? Math.max(0, 1 - state.outroElapsed / 0.6) : Math.min(1, Math.max(0, state.introElapsed / 0.7));
+        datumLine.setAttribute('stroke-opacity', (0.35 * datumReveal).toFixed(2));
+      }
+
+      for (let i = 0; i < frontFins.length; i++) {
+        const f = frontFins[i], b = backFins[i];
+        const seedA = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+        const randA = (seedA - Math.floor(seedA)) * 2 - 1;
+        const seedB = Math.sin(i * 45.164 + 19.19) * 24634.6345;
+        const randB = (seedB - Math.floor(seedB)) * 2 - 1;
+
+        const dmgTilt = randA * damageRatio * 18;
+        const dmgY = randB * damageRatio * 14;
+        const dmgHeightScale = 1 - Math.abs(randA) * damageRatio * 0.28;
+        const microTremor = damageRatio > 0.3 ? Math.sin(state.phase * 7.5 + i * 3.1) * (damageRatio - 0.3) * 2.2 : 0;
+
+        const chaos = state.crashIntensity * state.crashIntensity;
+        const jitterY = chaos * (Math.random() - 0.5) * 42;
+        const jitterTilt = chaos * (Math.random() - 0.5) * 48;
+        const jitterH = chaos * (Math.random() - 0.5) * 32;
+
+        let finEase = 1;
+        if (state.isOutro) {
+          const rawOutro = Math.min(1, Math.max(0, (state.outroElapsed - (frontFins.length - 1 - i) * 0.045) / 0.58));
+          finEase = 1 - Math.pow(rawOutro, 2.5);
+        } else {
+          const rawIntro = Math.min(1, Math.max(0, (state.introElapsed - i * 0.032) / 0.68));
+          finEase = 1 - Math.pow(1 - rawIntro, 3);
+        }
+
+        const wave = (Math.sin(state.phase - i * 0.24) + Math.sin(state.phase * 0.55 - i * 0.14) * 0.35) / 1.35;
+        const waveBack = Math.cos(state.phase * 0.7 - i * 0.22);
+        const finFactor = finEase * Math.min(1, Math.max(0, visibleFinCount - i));
+
+        const curHeight = Math.max(2, (f.baseHeight * dmgHeightScale + wave * ampY + jitterH) * finFactor);
+        const curY = f.midY - curHeight / 2 + (wave * (ampY * 0.22) + dmgY + jitterY) * finFactor;
+        const tilt = (wave * tiltAmp + dmgTilt + microTremor + jitterTilt) * finFactor + (1 - finEase) * (state.isOutro ? -8 : 8);
+
+        f.el.setAttribute('y', curY.toFixed(1));
+        f.el.setAttribute('height', curHeight.toFixed(1));
+        f.el.setAttribute('transform', `rotate(${tilt.toFixed(2)} ${f.x.toFixed(1)} ${f.midY.toFixed(1)})`);
+        const distFromCutoff = activeFinCutoff - i;
+        const isActive = distFromCutoff > 0;
+        f.el.setAttribute('fill', isActive ? 'url(#cortenGrad)' : 'url(#timberGrad)');
+        f.el.setAttribute('opacity', ((isActive ? Math.min(0.96, 0.72 + Math.min(1, distFromCutoff / 3) * 0.24) : (0.48 + (wave + 1) * 0.14)) * finFactor).toFixed(2));
+
+        const bHeight = Math.max(2, (b.baseHeight * (1 - Math.abs(randB) * damageRatio * 0.22) + waveBack * (ampY * 0.55) + jitterH * 0.7) * finFactor);
+        const bY = b.midY - bHeight / 2 + (waveBack * (ampY * 0.15) - dmgY * 0.5 - jitterY * 0.6) * finFactor;
+        b.el.setAttribute('y', bY.toFixed(1));
+        b.el.setAttribute('height', bHeight.toFixed(1));
+        b.el.setAttribute('transform', `rotate(${((waveBack * tiltAmp * 0.45 - dmgTilt * 0.65 - jitterTilt * 0.55) * finFactor).toFixed(2)} ${b.x.toFixed(1)} ${b.midY.toFixed(1)})`);
+        b.el.setAttribute('opacity', (0.75 * finFactor).toFixed(2));
+      }
+      requestAnimationFrame(animate);
+    }
+
+    /* ---------- Hidden Menu, Themes & Minigame ---------- */
+    function bindMenuAndGame() {
+      const overlay = getEl('hiddenMenuOverlay');
+      const area = getEl('speedoCanvasArea');
+      const closeBtn = getEl('closeMenuBtn');
+      const tabSettingsBtn = getEl('tabSettingsBtn');
+      const tabMinigameBtn = getEl('tabMinigameBtn');
+      const panelSettings = getEl('menuPanelSettings');
+      const panelMinigame = getEl('menuPanelMinigame');
+      const volSlider = getEl('menuVolumeSlider');
+      const volLabel = getEl('menuVolumeLabel');
+      const chimeBtn = getEl('menuChimeBtn');
+      const barsBtn = getEl('menuBarsBtn');
+      const ownerInput = getEl('menuOwnerInput');
+      const bottomBars = getEl('bottomBarsRow');
+      const themeName = getEl('menuThemeName');
+      const swatches = document.querySelectorAll('.theme-swatch');
+
+      const applyTheme = (key) => {
+        const t = THEMES[key] || THEMES.corten;
+        state.theme = key in THEMES ? key : 'corten';
+        let st = getEl('dynamicThemeStyles');
+        if (!st) { st = document.createElement('style'); st.id = 'dynamicThemeStyles'; document.head.appendChild(st); }
+        st.textContent = `
+          input[type="range"] { background: ${t.border} !important; }
+          input[type="range"]::-webkit-slider-thumb { background: ${t.text} !important; border-color: ${t.bg} !important; box-shadow: 0 0 0 2px ${t.accent} !important; }
+          #hiddenMenuPanel { background-color: ${t.panelBg} !important; border-color: ${t.borderStrong} !important; }
+          #hiddenMenuPanel input[type="text"] { background-color: ${t.controlBg} !important; border-color: ${t.borderStrong} !important; color: ${t.text} !important; }
+          #mgCanvas { background-color: ${t.controlBg} !important; }
+          #tabSettingsBtn.is-active-tab, #tabMinigameBtn.is-active-tab { background-color: ${t.accent}33 !important; border-color: ${t.accent}99 !important; color: ${t.text} !important; }
+          #menuChimeBtn.is-active-toggle, #menuBarsBtn.is-active-toggle { background-color: ${t.accent}26 !important; border-color: ${t.accent} !important; color: ${t.text} !important; }
+          #mgActionBtn { background-color: ${t.accent}33 !important; border-color: ${t.accent} !important; color: ${t.text} !important; }
+        `;
+        const cStops = document.querySelectorAll('#cortenGrad stop');
+        if (cStops.length >= 3) { cStops[0].setAttribute('stop-color', t.corten[0]); cStops[1].setAttribute('stop-color', t.corten[1]); cStops[2].setAttribute('stop-color', t.corten[2]); }
+        const tStops = document.querySelectorAll('#timberGrad stop');
+        if (tStops.length >= 3) { tStops[0].setAttribute('stop-color', t.timber[0]); tStops[1].setAttribute('stop-color', t.timber[1]); tStops[2].setAttribute('stop-color', t.timber[2]); }
+        const datumLine = getEl('datumLine');
+        if (datumLine) datumLine.setAttribute('stroke', t.datum);
+        if (getEl('s7Speed')) getEl('s7Speed').style.color = t.text;
+        if (getEl('s7SpeedUnit')) getEl('s7SpeedUnit').style.color = t.muted;
+        if (getEl('s7Gear')) getEl('s7Gear').style.color = t.text;
+        if (getEl('s7Rpm')) getEl('s7Rpm').style.color = t.timberText;
+        if (getEl('s7HealthVal')) getEl('s7HealthVal').style.color = t.text;
+        if (getEl('s7FuelVal')) getEl('s7FuelVal').style.color = t.text;
+        if (getEl('s7FuelBar')) { getEl('s7FuelBar').style.backgroundColor = t.timberText; if (getEl('s7FuelBar').parentElement) getEl('s7FuelBar').parentElement.style.backgroundColor = t.border; }
+        if (getEl('standbyClock')) getEl('standbyClock').style.color = t.text;
+        if (getEl('farewellName')) getEl('farewellName').style.color = t.text;
+        if (document.querySelector('.standby-dot')) document.querySelector('.standby-dot').style.backgroundColor = t.accent;
+        if (themeName) { themeName.textContent = t.name; themeName.style.color = t.timberText; }
+        swatches.forEach(btn => {
+          const active = btn.dataset.theme === state.theme;
+          btn.style.borderColor = active ? t.accent : t.borderStrong;
+          btn.style.backgroundColor = active ? t.panelBg : t.controlBg;
+          const lbl = btn.querySelector('span:last-child');
+          if (lbl) lbl.style.color = active ? t.text : t.muted;
+        });
+        renderSeatbelt();
+        renderLights();
+        if (mg.bricks.length > 0) { mg.bricks.forEach((b, i) => { b.color = t.bricks[i % t.bricks.length]; }); drawMg(); }
+      };
+
+      const mgScoreEl = getEl('mgScore'), mgBestEl = getEl('mgBest'), mgCanvas = getEl('mgCanvas');
+      const mgStatus = getEl('mgStatus'), mgBricksLeft = getEl('mgBricksLeft'), mgActionBtn = getEl('mgActionBtn');
+      const mgCtx = mgCanvas ? mgCanvas.getContext('2d') : null;
+      const mg = { running: false, width: 360, height: 270, score: 0, best: 0, level: 1, paddleW: 72, paddleH: 8, paddleX: 144, ballR: 5, balls: [], powerUps: [], rows: 5, cols: 8, bricks: [], bricksRemaining: 0, waveAnimTimer: 0, waveBannerAlpha: 0, keys: { left: false, right: false }, lastTime: 0, rafId: null };
+
+      const playBrickTone = (freq, dur = 0.55, volScale = 1) => {
+        try {
+          const ctx = getAudioCtx();
+          if (!ctx || state.masterVolume <= 0) return;
+          const now = ctx.currentTime;
+          const peak = Math.max(0.0001, 0.04 * state.masterVolume * volScale);
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(peak, now + 0.014); gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + dur + 0.03);
+          const o2 = ctx.createOscillator(), g2 = ctx.createGain();
+          o2.type = 'sine'; o2.frequency.setValueAtTime(freq * 2, now);
+          g2.gain.setValueAtTime(0.0001, now); g2.gain.exponentialRampToValueAtTime(Math.max(0.0001, peak * 0.22), now + 0.01); g2.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.72);
+          o2.connect(g2); g2.connect(ctx.destination); o2.start(now); o2.stop(now + dur * 0.75);
+        } catch (e) {}
+      };
+      const mgCanonInD = [1479.98,1318.51,1174.66,1108.73,987.77,880,987.77,1108.73,1174.66,1108.73,987.77,880,783.99,739.99,783.99,880,1174.66,1479.98,1760,1567.98,1479.98,1174.66,1479.98,1318.51,1174.66,987.77,1174.66,880,783.99,987.77,880,783.99,739.99,587.33,659.25,1108.73,1174.66,1479.98,1760,1174.66,987.77,783.99,880,739.99,587.33,1174.66,1174.66,1108.73];
+      let mgComboIdx = 0;
+      const playWaveArpeggio = () => [1046.50, 1318.51, 1567.98, 1975.53, 2093.00].forEach((n, i) => setTimeout(() => playBrickTone(n, 0.72, 0.92), i * 70));
+
+      const resizeMgCanvas = () => {
+        if (!mgCanvas) return;
+        const r = mgCanvas.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          mg.width = r.width; mg.height = r.height;
+          mgCanvas.width = Math.round(r.width * dpr); mgCanvas.height = Math.round(r.height * dpr);
+          if (mgCtx) mgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      };
+      const createBall = (x, y, speed = 225) => { const a = Math.random() * 0.7 - 0.35; return { x, y, vx: Math.sin(a) * speed, vy: -Math.cos(a) * speed }; };
+      const initBricks = (rand = true) => {
+        mg.bricks = [];
+        const padX = 14, padTop = 24, gap = 5, bw = (mg.width - padX * 2 - gap * (mg.cols - 1)) / mg.cols, bh = 11;
+        const colors = (THEMES[state.theme] || THEMES.corten).bricks;
+        const pid = rand ? Math.floor(Math.random() * 5) : 0, mid = (mg.cols - 1) / 2;
+        for (let r = 0; r < mg.rows; r++) for (let c = 0; c < mg.cols; c++) {
+          let s = true;
+          if (pid === 0) s = Math.random() > 0.32;
+          else if (pid === 1) s = (r + c) % 2 === 0;
+          else if (pid === 2) s = Math.abs(c - mid) <= (r + 0.6) * 0.9;
+          else if (pid === 3) s = Math.abs(c - mid) + Math.abs(r - (mg.rows - 1) / 2) * 1.15 <= 3.6;
+          else if (pid === 4) s = !(r >= 3 && Math.abs(c - mid) < 1.6);
+          if (s) mg.bricks.push({ x: padX + c * (bw + gap), y: padTop + r * (bh + gap), w: bw, h: bh, alive: true, color: colors[(r + c) % colors.length], spawnDelay: r * 0.055 + c * 0.032 });
+        }
+        if (mg.bricks.length < 8) return initBricks(false);
+        mg.bricksRemaining = mg.bricks.length;
+      };
+      const renderMgUI = () => { if (mgScoreEl) mgScoreEl.textContent = mg.score; if (mgBestEl) mgBestEl.textContent = mg.best; if (mgBricksLeft) mgBricksLeft.textContent = `${mg.bricksRemaining} Bricks`; };
+      const drawMg = () => {
+        if (!mgCtx) return;
+        mgCtx.clearRect(0, 0, mg.width, mg.height);
+        for (const b of mg.bricks) {
+          if (!b.alive) continue;
+          let p = 1;
+          if (mg.waveAnimTimer > 0) p = Math.max(0, Math.min(1, ((0.95 - mg.waveAnimTimer) - (b.spawnDelay || 0)) / 0.36));
+          if (p <= 0) continue;
+          const e = 1 - Math.pow(1 - p, 3), sw = b.w * (0.7 + 0.3 * e), sh = b.h * (0.7 + 0.3 * e);
+          mgCtx.save(); mgCtx.globalAlpha = e; mgCtx.fillStyle = b.color;
+          mgCtx.beginPath(); mgCtx.roundRect(b.x + (b.w - sw) / 2, b.y + (1 - e) * -14 + (b.h - sh) / 2, sw, sh, 3); mgCtx.fill(); mgCtx.restore();
+        }
+        if (mg.waveBannerAlpha > 0.02) {
+          mgCtx.save(); mgCtx.globalAlpha = mg.waveBannerAlpha; mgCtx.fillStyle = '#e5d5bc';
+          mgCtx.font = '600 13px Inter, sans-serif'; mgCtx.textAlign = 'center'; mgCtx.textBaseline = 'middle';
+          mgCtx.fillText(`WAVE ${mg.level}`, mg.width / 2, mg.height * 0.56); mgCtx.restore();
+        }
+        for (const p of mg.powerUps) {
+          mgCtx.save(); mgCtx.fillStyle = '#f5f0e6'; mgCtx.beginPath(); mgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2); mgCtx.fill();
+          mgCtx.fillStyle = '#141311'; mgCtx.font = 'bold 8px Inter, sans-serif'; mgCtx.textAlign = 'center'; mgCtx.textBaseline = 'middle'; mgCtx.fillText(p.label, p.x, p.y + 0.5); mgCtx.restore();
+        }
+        mgCtx.fillStyle = '#d8c3a5'; mgCtx.beginPath(); mgCtx.roundRect(mg.paddleX, mg.height - 18, mg.paddleW, mg.paddleH, 4); mgCtx.fill();
+        mgCtx.fillStyle = '#e5d5bc'; for (const ball of mg.balls) { mgCtx.beginPath(); mgCtx.arc(ball.x, ball.y, mg.ballR, 0, Math.PI * 2); mgCtx.fill(); }
+      };
+      const mgLoop = (ts) => {
+        if (!mg.running) return;
+        if (!mg.lastTime) mg.lastTime = ts;
+        const dt = Math.min(0.03, (ts - mg.lastTime) / 1000); mg.lastTime = ts;
+        if (mg.waveAnimTimer > 0) mg.waveAnimTimer = Math.max(0, mg.waveAnimTimer - dt);
+        if (mg.waveBannerAlpha > 0) mg.waveBannerAlpha = Math.max(0, mg.waveBannerAlpha - dt * 0.9);
+        if (mg.keys.left) mg.paddleX -= 280 * dt;
+        if (mg.keys.right) mg.paddleX += 280 * dt;
+        mg.paddleX = Math.max(0, Math.min(mg.width - mg.paddleW, mg.paddleX));
+        const py = mg.height - 18;
+        for (let i = mg.powerUps.length - 1; i >= 0; i--) {
+          const p = mg.powerUps[i]; p.y += p.vy * dt;
+          if (p.y + p.r >= py && p.y - p.r <= py + mg.paddleH && p.x >= mg.paddleX - p.r && p.x <= mg.paddleX + mg.paddleW + p.r) {
+            if (p.type === 'x2') { const cl = mg.balls.slice(0, 8).map(b => { const sp = Math.hypot(b.vx, b.vy), a = Math.atan2(b.vx, -b.vy) + 0.35; return { x: b.x, y: b.y, vx: Math.sin(a) * sp, vy: -Math.cos(a) * sp }; }); mg.balls.push(...cl); playWaveArpeggio(); }
+            else if (p.type === '+1' && mg.balls.length < 16) { mg.balls.push(createBall(mg.paddleX + mg.paddleW / 2, py - 8)); playBrickTone(1046.5, 0.45, 0.85); }
+            else if (p.type === '-1' && mg.balls.length > 1) { mg.balls.pop(); playBrickTone(523.25, 0.35, 0.65); }
+            else if (p.type === '+bricks') { const d = mg.bricks.filter(b => !b.alive); for (let k = 0; k < Math.min(4, d.length); k++) { const b = d.splice(Math.floor(Math.random() * d.length), 1)[0]; if (b) { b.alive = true; mg.bricksRemaining++; } } playBrickTone(880, 0.45, 0.8); }
+            mg.powerUps.splice(i, 1); renderMgUI(); continue;
+          }
+          if (p.y - p.r > mg.height) mg.powerUps.splice(i, 1);
+        }
+        for (let bi = mg.balls.length - 1; bi >= 0; bi--) {
+          const b = mg.balls[bi]; b.x += b.vx * dt; b.y += b.vy * dt;
+          if (b.x - mg.ballR <= 0) { b.x = mg.ballR; b.vx = Math.abs(b.vx); playBrickTone(523.25, 0.36, 0.42); }
+          else if (b.x + mg.ballR >= mg.width) { b.x = mg.width - mg.ballR; b.vx = -Math.abs(b.vx); playBrickTone(523.25, 0.36, 0.42); }
+          if (b.y - mg.ballR <= 0) { b.y = mg.ballR; b.vy = Math.abs(b.vy); playBrickTone(587.33, 0.38, 0.48); }
+          if (b.vy > 0 && b.y + mg.ballR >= py && b.y - mg.ballR <= py + mg.paddleH && b.x >= mg.paddleX - mg.ballR && b.x <= mg.paddleX + mg.paddleW + mg.ballR) {
+            b.y = py - mg.ballR; const sp = Math.min(340, Math.hypot(b.vx, b.vy) * 1.01), a = ((b.x - (mg.paddleX + mg.paddleW / 2)) / (mg.paddleW / 2)) * 1.05;
+            b.vx = Math.sin(a) * sp; b.vy = -Math.cos(a) * sp; playBrickTone(659.25, 0.48, 0.65);
+          }
+          for (const br of mg.bricks) {
+            if (!br.alive) continue;
+            if (b.x + mg.ballR >= br.x && b.x - mg.ballR <= br.x + br.w && b.y + mg.ballR >= br.y && b.y - mg.ballR <= br.y + br.h) {
+              br.alive = false; mg.bricksRemaining--; mg.score += 10; if (mg.score > mg.best) mg.best = mg.score;
+              if (Math.random() < 0.28) { const pool = [{type:'x2',label:'×2'},{type:'+1',label:'+1'},{type:'-1',label:'-1'},{type:'+bricks',label:'+B'}]; const ch = pool[Math.floor(Math.random()*pool.length)]; mg.powerUps.push({x:br.x+br.w/2,y:br.y+br.h/2,r:9,vy:56+Math.random()*18,type:ch.type,label:ch.label}); }
+              const mx = Math.min(b.x + mg.ballR - br.x, br.x + br.w - (b.x - mg.ballR));
+              const my = Math.min(b.y + mg.ballR - br.y, br.y + br.h - (b.y - mg.ballR));
+              if (mx < my) b.vx = -b.vx; else b.vy = -b.vy;
+              playBrickTone(mgCanonInD[mgComboIdx++ % mgCanonInD.length], 0.56, 1); renderMgUI(); break;
+            }
+          }
+          if (b.y - mg.ballR > mg.height) mg.balls.splice(bi, 1);
+        }
+        if (mg.bricksRemaining <= 0) { mg.level++; initBricks(true); mg.waveAnimTimer = 0.95; mg.waveBannerAlpha = 1; renderMgUI(); playWaveArpeggio(); if (mgStatus) mgStatus.textContent = `Wave ${mg.level}`; }
+        if (mg.balls.length === 0) { mg.running = false; if (mgStatus) mgStatus.textContent = 'Missed! Try again'; if (mgActionBtn) mgActionBtn.textContent = 'Play Again'; drawMg(); return; }
+        drawMg(); mg.rafId = requestAnimationFrame(mgLoop);
+      };
+
+      const setMenuOpen = (isOpen) => {
+        if (!overlay) return;
+        overlay.classList.toggle('is-open', isOpen);
+        if (!isOpen && mg.running) {
+          mg.running = false; if (mg.rafId) { cancelAnimationFrame(mg.rafId); mg.rafId = null; }
+          if (mgStatus) mgStatus.textContent = `Paused · Score ${mg.score}`;
+          if (mgActionBtn) mgActionBtn.textContent = 'Play Again';
+          drawMg();
+        }
+      };
+
+      if (area) area.addEventListener('contextmenu', e => { e.preventDefault(); setMenuOpen(true); });
+      if (closeBtn) closeBtn.addEventListener('click', () => setMenuOpen(false));
+      if (overlay) overlay.addEventListener('click', e => { if (e.target === overlay) setMenuOpen(false); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenuOpen(false); if (e.key === 'ArrowLeft') mg.keys.left = true; if (e.key === 'ArrowRight') mg.keys.right = true; });
+      document.addEventListener('keyup', e => { if (e.key === 'ArrowLeft') mg.keys.left = false; if (e.key === 'ArrowRight') mg.keys.right = false; });
+
+      const setTab = (tab) => {
+        const isS = tab === 'settings';
+        if (panelSettings) panelSettings.classList.toggle('hidden', !isS);
+        if (panelMinigame) panelMinigame.classList.toggle('hidden', isS);
+        if (tabSettingsBtn) tabSettingsBtn.classList.toggle('is-active-tab', isS);
+        if (tabMinigameBtn) tabMinigameBtn.classList.toggle('is-active-tab', !isS);
+        applyTheme(state.theme);
+        if (!isS) setTimeout(() => { resizeMgCanvas(); if (mg.bricks.length === 0) { initBricks(); mg.balls = [createBall(mg.width / 2, mg.height - 34)]; renderMgUI(); } drawMg(); }, 30);
+      };
+      if (tabSettingsBtn) tabSettingsBtn.addEventListener('click', () => setTab('settings'));
+      if (tabMinigameBtn) tabMinigameBtn.addEventListener('click', () => setTab('minigame'));
+      if (volSlider) volSlider.addEventListener('input', e => { state.masterVolume = Number(e.target.value) / 100; if (volLabel) volLabel.textContent = `${e.target.value}%`; syncSeatbeltAlarm(); });
+      if (chimeBtn) chimeBtn.addEventListener('click', () => { state.chimeEnabled = !state.chimeEnabled; chimeBtn.textContent = state.chimeEnabled ? 'ON' : 'OFF'; chimeBtn.classList.toggle('is-active-toggle', state.chimeEnabled); syncSeatbeltAlarm(); });
+      if (barsBtn && bottomBars) barsBtn.addEventListener('click', () => { state.showBottomBars = !state.showBottomBars; barsBtn.textContent = state.showBottomBars ? 'Tampil' : 'Sembunyi'; barsBtn.classList.toggle('is-active-toggle', state.showBottomBars); bottomBars.style.display = state.showBottomBars ? '' : 'none'; });
+      if (ownerInput) ownerInput.addEventListener('input', e => { state.ownerName = e.target.value; });
+      swatches.forEach(btn => btn.addEventListener('click', () => applyTheme(btn.dataset.theme)));
+      if (mgActionBtn) mgActionBtn.addEventListener('click', () => {
+        resizeMgCanvas(); mg.score = 0; mg.level = 1; initBricks(true); mg.waveAnimTimer = 0.95; mg.waveBannerAlpha = 1;
+        mg.paddleW = Math.max(56, Math.round(mg.width * 0.2)); mg.paddleX = (mg.width - mg.paddleW) / 2;
+        mg.balls = [createBall(mg.width / 2, mg.height - 34)]; mg.powerUps = [];
+        renderMgUI(); mg.running = true; mg.lastTime = 0; playWaveArpeggio();
+        if (mgStatus) mgStatus.textContent = `Wave ${mg.level}`;
+        mgActionBtn.textContent = 'Restart';
+        if (mg.rafId) cancelAnimationFrame(mg.rafId); drawMg(); mg.rafId = requestAnimationFrame(mgLoop);
+      });
+      if (mgCanvas) {
+        const mv = cx => { const r = mgCanvas.getBoundingClientRect(); mg.paddleX = Math.max(0, Math.min(mg.width - mg.paddleW, cx - r.left - mg.paddleW / 2)); if (!mg.running) drawMg(); };
+        mgCanvas.addEventListener('mousemove', e => mv(e.clientX));
+        mgCanvas.addEventListener('touchmove', e => { if (e.touches && e.touches[0]) { e.preventDefault(); mv(e.touches[0].clientX); } }, { passive: false });
+      }
+      applyTheme('corten');
+    }
+
+    window.onload = function () {
+      if (getEl('brandTag')) getEl('brandTag').textContent = CONFIG.companyTag;
+      initFins();
+      bindMenuAndGame();
+      ready = true;
+      renderAll();
+      updateStandbyClock();
+      setInterval(updateStandbyClock, 10000);
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
