@@ -107,76 +107,88 @@
       transform: translateY(0);
       opacity: 1;
     }
+
+    /* Mode Geser HUD */
+    #hud.is-dragging {
+      cursor: grabbing !important;
+      user-select: none;
+    }
+    #hud.move-mode {
+      outline: 1px dashed rgba(216, 195, 165, 0.55);
+      outline-offset: 8px;
+      border-radius: 12px;
+      cursor: grab;
+    }
   </style>
 </head>
-<body class="flex items-end justify-end p-6 sm:p-10">
+<body class="relative w-screen h-screen overflow-hidden">
 
-  <!-- Main FiveM HUD Container (Transparan, tanpa panel kontrol simulasi) -->
-  <div id="hud" class="w-full max-w-[460px] transition-opacity duration-300">
+  <!-- Main FiveM HUD Container (Transparan, bisa digeser & diubah ukurannya) -->
+  <div id="hud" class="fixed right-6 bottom-6 sm:right-10 sm:bottom-10 w-full max-w-[460px] origin-bottom-right transition-opacity duration-300">
     <section id="speedoCanvasArea" class="relative w-full py-1 select-none" title="Klik kanan untuk membuka menu">
 
       <!-- Standby Overlay UI (Saat mesin mati) -->
       <div id="standbyUI" class="absolute inset-0 z-10 flex flex-col items-center justify-center text-center pointer-events-none">
-        <div class="flex items-center gap-2 mb-1">
-          <span class="w-2 h-2 rounded-full bg-[#9e5a3c] standby-dot"></span>
-          <span class="text-[10px] uppercase tracking-[0.35em] text-[#8a8073] font-medium">Standby</span>
+        <div class="flex items-center gap-2 mb-1 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#9e5a3c] standby-dot shadow-[0_0_8px_rgba(0,0,0,0.7)]"></span>
+          <span class="text-[11px] uppercase tracking-[0.35em] text-[#d8c3a5] font-semibold">Standby</span>
         </div>
-        <div id="standbyClock" class="text-4xl sm:text-5xl font-light tracking-wider tabular-nums text-[#d8c3a5]/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
+        <div id="standbyClock" class="text-4xl sm:text-5xl font-medium tracking-wider tabular-nums text-[#d8c3a5] drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
           00:00
         </div>
-        <div class="w-32 h-px bg-gradient-to-r from-transparent via-[#9e5a3c]/60 to-transparent my-3"></div>
-        <p class="text-[9px] uppercase tracking-[0.28em] text-[#8a8073] drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">Brise-Soleil Offline</p>
+        <div class="w-32 h-px bg-gradient-to-r from-transparent via-[#9e5a3c]/80 to-transparent my-3 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]"></div>
+        <p class="text-[11px] uppercase tracking-[0.28em] text-[#d8c3a5] font-semibold drop-shadow-[0_1px_6px_rgba(0,0,0,0.95)]">Brise-Soleil Offline</p>
       </div>
 
       <!-- Outro Farewell UI -->
       <div id="farewellUI" class="absolute inset-0 z-20 flex flex-col items-center justify-center text-center pointer-events-none is-hidden">
-        <span class="text-[10px] uppercase tracking-[0.38em] text-[#9e5a3c] font-medium mb-1.5 drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]">Safe Rest</span>
-        <div id="farewellName" class="text-xl sm:text-2xl font-light uppercase tracking-[0.26em] text-[#d8c3a5] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+        <span class="text-[11px] uppercase tracking-[0.38em] text-[#c4724f] font-semibold mb-1.5 drop-shadow-[0_1px_6px_rgba(0,0,0,0.95)]">Safe Rest</span>
+        <div id="farewellName" class="text-xl sm:text-2xl font-medium uppercase tracking-[0.26em] text-[#d8c3a5] drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
           See You
         </div>
-        <div class="w-28 h-px bg-gradient-to-r from-transparent via-[#b89f7d]/60 to-transparent mt-3"></div>
+        <div class="w-28 h-px bg-gradient-to-r from-transparent via-[#b89f7d]/80 to-transparent mt-3"></div>
       </div>
 
       <!-- Top Telemetry Row -->
-      <div class="flex items-start justify-between gap-4 mb-1 px-1 intro-reveal intro-delay-1 outro-hide drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]">
+      <div class="flex items-start justify-between gap-4 mb-1 px-1 intro-reveal intro-delay-1 outro-hide drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
         <div>
-          <span class="text-[9px] uppercase tracking-[0.24em] text-[#9e5a3c] font-semibold">Façade Louver System</span>
+          <span class="text-[10px] uppercase tracking-[0.24em] text-[#c4724f] font-bold">Façade Louver System</span>
           <div class="flex items-baseline gap-2 mt-0.5">
-            <span id="s7Speed" class="text-5xl font-semibold tabular-nums text-[#d8c3a5]">0</span>
-            <span id="s7SpeedUnit" class="text-[11px] uppercase tracking-[0.2em] text-[#8a8073]">mph</span>
+            <span id="s7Speed" class="text-5xl font-bold tabular-nums text-[#d8c3a5]">0</span>
+            <span id="s7SpeedUnit" class="text-xs font-semibold uppercase tracking-[0.2em] text-[#b89f7d]">mph</span>
           </div>
         </div>
 
         <div class="text-right">
           <div class="inline-flex items-center gap-2.5 border-b border-[#3d3730] pb-1">
             <!-- Headlights indicator -->
-            <div id="headlightsIcon" class="text-[#8a8073] transition-colors" title="Headlights">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <div id="headlightsIcon" class="text-[#b89f7d] transition-colors" title="Headlights">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.2V16h6v-.3c0-.8.4-1.6 1-2.2A6 6 0 0 0 12 3z" />
               </svg>
             </div>
             <span class="h-3 w-px bg-[#3d3730]"></span>
-            <div class="inline-flex items-center gap-1 text-[#8a8073]" title="Vehicle Health">
-              <span class="text-[9px] uppercase tracking-widest">HP</span>
-              <span id="s7HealthVal" class="text-[11px] font-semibold text-[#d8c3a5] tabular-nums">100%</span>
+            <div class="inline-flex items-center gap-1 text-[#b89f7d]" title="Vehicle Health">
+              <span class="text-[10px] font-semibold uppercase tracking-widest">HP</span>
+              <span id="s7HealthVal" class="text-xs font-bold text-[#d8c3a5] tabular-nums">100%</span>
             </div>
             <span class="h-3 w-px bg-[#3d3730]"></span>
             <div id="seatbeltIndicator" class="inline-flex items-center gap-1 text-[#c4724f] seatbelt-alert transition-colors" title="Seatbelt">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="5.5" r="2.2" />
                 <path d="M8.5 21v-7.5a3.5 3.5 0 0 1 7 0V21" />
                 <path d="M6.5 11.5l11 6.5" />
               </svg>
-              <span class="text-[9px] uppercase tracking-widest font-semibold">Belt</span>
+              <span class="text-[10px] uppercase tracking-widest font-bold">Belt</span>
             </div>
             <span class="h-3 w-px bg-[#3d3730]"></span>
-            <span class="text-[9px] uppercase tracking-widest text-[#8a8073]">Gear</span>
-            <span id="s7Gear" class="text-sm font-semibold text-[#d8c3a5] tabular-nums">N</span>
+            <span class="text-[10px] font-semibold uppercase tracking-widest text-[#b89f7d]">Gear</span>
+            <span id="s7Gear" class="text-sm font-bold text-[#d8c3a5] tabular-nums">N</span>
           </div>
-          <p class="mt-1.5 text-[11px] text-[#8a8073] tabular-nums">
-            <span id="s7Rpm" class="text-[#b89f7d] font-medium">0</span> RPM
+          <p class="mt-1.5 text-xs font-semibold text-[#b89f7d] tabular-nums">
+            <span id="s7Rpm" class="text-[#d8c3a5] font-bold">0</span> RPM
             <span class="mx-1.5 text-[#3d3730]">·</span>
-            <span id="s7Odo" class="text-[#8a8073]">0000000</span> <span id="s7OdoUnit">mi</span>
+            <span id="s7Odo" class="text-[#d8c3a5]">0000000</span> <span id="s7OdoUnit">mi</span>
           </p>
         </div>
       </div>
@@ -203,16 +215,16 @@
       </div>
 
       <!-- Bottom Indicators: Brand Tag (kiri) & Fuel (kanan) -->
-      <div id="bottomBarsRow" class="grid grid-cols-2 items-end gap-6 mt-1 px-1 intro-reveal intro-delay-2 outro-hide transition-opacity duration-300 drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">
-        <div id="brandTag" class="text-[9px] uppercase tracking-[0.22em] text-[#8a8073] truncate">
+      <div id="bottomBarsRow" class="grid grid-cols-2 items-end gap-6 mt-1 px-1 intro-reveal intro-delay-2 outro-hide transition-opacity duration-300 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
+        <div id="brandTag" class="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#b89f7d] truncate">
           Brothers Company Ltd.
         </div>
         <div>
-          <div class="flex justify-between text-[9px] uppercase tracking-[0.2em] text-[#8a8073] mb-1">
+          <div class="flex justify-between text-[10px] font-semibold uppercase tracking-[0.2em] text-[#b89f7d] mb-1">
             <span>Fuel</span>
-            <span id="s7FuelVal" class="text-[#d8c3a5] tabular-nums">100%</span>
+            <span id="s7FuelVal" class="text-[#d8c3a5] font-bold tabular-nums">100%</span>
           </div>
-          <div class="h-1 w-full rounded-full bg-[#2a2621]/90 overflow-hidden">
+          <div class="h-1.5 w-full rounded-full bg-[#2a2621]/90 overflow-hidden">
             <div id="s7FuelBar" class="h-full rounded-full bg-[#b89f7d] transition-all duration-150" style="width: 100%;"></div>
           </div>
         </div>
@@ -281,6 +293,34 @@
             class="px-4 py-1.5 rounded-full text-[11px] uppercase tracking-wider border border-[#9e5a3c] bg-[#9e5a3c]/15 text-[#d8c3a5] transition-all cursor-pointer">
             Tampil
           </button>
+        </div>
+
+        <!-- Ukuran HUD (Scale) & Mode Geser Posisi -->
+        <div class="pt-2 border-t border-[#2e2a25] space-y-3">
+          <div>
+            <div class="flex justify-between text-[11px] mb-2">
+              <span class="uppercase tracking-wider text-[#8a8073]">Ukuran HUD</span>
+              <span id="menuScaleLabel" class="text-[#d8c3a5] tabular-nums">100%</span>
+            </div>
+            <input id="menuScaleSlider" type="range" min="60" max="150" value="100" />
+          </div>
+
+          <div class="flex items-center justify-between py-0.5">
+            <div>
+              <div class="text-xs text-[#d8c3a5]">Mode Geser Posisi</div>
+              <div class="text-[10px] text-[#8a8073]">Tarik speedometer ke posisi yang diinginkan</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="menuResetPosBtn" type="button"
+                class="px-3 py-1.5 rounded-full text-[10px] uppercase tracking-wider border border-[#3d3730] text-[#8a8073] hover:text-[#d8c3a5] hover:border-[#9e5a3c] transition-all cursor-pointer">
+                Reset
+              </button>
+              <button id="menuMoveBtn" type="button"
+                class="px-3.5 py-1.5 rounded-full text-[11px] uppercase tracking-wider border border-[#3d3730] text-[#8a8073] transition-all cursor-pointer">
+                OFF
+              </button>
+            </div>
+          </div>
         </div>
 
         <div class="pt-2 border-t border-[#2e2a25]">
@@ -466,7 +506,11 @@
       chimeEnabled: true,
       showBottomBars: true,
       ownerName: '',
-      theme: 'corten'
+      theme: 'corten',
+      hudScale: 1,
+      hudX: null,
+      hudY: null,
+      moveMode: false
     };
 
     const FIN_COUNT = 22;
@@ -960,7 +1004,7 @@
           #hiddenMenuPanel input[type="text"] { background-color: ${t.controlBg} !important; border-color: ${t.borderStrong} !important; color: ${t.text} !important; }
           #mgCanvas { background-color: ${t.controlBg} !important; }
           #tabSettingsBtn.is-active-tab, #tabMinigameBtn.is-active-tab { background-color: ${t.accent}33 !important; border-color: ${t.accent}99 !important; color: ${t.text} !important; }
-          #menuChimeBtn.is-active-toggle, #menuBarsBtn.is-active-toggle { background-color: ${t.accent}26 !important; border-color: ${t.accent} !important; color: ${t.text} !important; }
+          #menuChimeBtn.is-active-toggle, #menuBarsBtn.is-active-toggle, #menuMoveBtn.is-active-toggle { background-color: ${t.accent}26 !important; border-color: ${t.accent} !important; color: ${t.text} !important; }
           #mgActionBtn { background-color: ${t.accent}33 !important; border-color: ${t.accent} !important; color: ${t.text} !important; }
         `;
         const cStops = document.querySelectorAll('#cortenGrad stop');
@@ -1150,6 +1194,116 @@
       if (chimeBtn) chimeBtn.addEventListener('click', () => { state.chimeEnabled = !state.chimeEnabled; chimeBtn.textContent = state.chimeEnabled ? 'ON' : 'OFF'; chimeBtn.classList.toggle('is-active-toggle', state.chimeEnabled); syncSeatbeltAlarm(); });
       if (barsBtn && bottomBars) barsBtn.addEventListener('click', () => { state.showBottomBars = !state.showBottomBars; barsBtn.textContent = state.showBottomBars ? 'Tampil' : 'Sembunyi'; barsBtn.classList.toggle('is-active-toggle', state.showBottomBars); bottomBars.style.display = state.showBottomBars ? '' : 'none'; });
       if (ownerInput) ownerInput.addEventListener('input', e => { state.ownerName = e.target.value; });
+
+      // HUD Scale & Drag-and-Drop Position
+      const hudEl = getEl('hud');
+      const scaleSlider = getEl('menuScaleSlider');
+      const scaleLabel = getEl('menuScaleLabel');
+      const moveBtn = getEl('menuMoveBtn');
+      const resetPosBtn = getEl('menuResetPosBtn');
+
+      const saveHudLayout = () => {
+        try {
+          localStorage.setItem('bs_hud_layout', JSON.stringify({
+            scale: state.hudScale, x: state.hudX, y: state.hudY
+          }));
+        } catch (e) {}
+      };
+
+      const applyHudLayout = () => {
+        if (!hudEl) return;
+        if (state.hudX !== null && state.hudY !== null) {
+          hudEl.style.left = `${state.hudX}px`;
+          hudEl.style.top = `${state.hudY}px`;
+          hudEl.style.right = 'auto';
+          hudEl.style.bottom = 'auto';
+          hudEl.style.transformOrigin = 'top left';
+        } else {
+          hudEl.style.left = '';
+          hudEl.style.top = '';
+          hudEl.style.right = '';
+          hudEl.style.bottom = '';
+          hudEl.style.transformOrigin = 'bottom right';
+        }
+        hudEl.style.transform = `scale(${state.hudScale})`;
+        if (scaleSlider) scaleSlider.value = Math.round(state.hudScale * 100);
+        if (scaleLabel) scaleLabel.textContent = `${Math.round(state.hudScale * 100)}%`;
+      };
+
+      try {
+        const saved = JSON.parse(localStorage.getItem('bs_hud_layout') || 'null');
+        if (saved) {
+          if (typeof saved.scale === 'number') state.hudScale = Math.max(0.6, Math.min(1.5, saved.scale));
+          if (typeof saved.x === 'number' && typeof saved.y === 'number') {
+            state.hudX = saved.x; state.hudY = saved.y;
+          }
+        }
+      } catch (e) {}
+      applyHudLayout();
+
+      if (scaleSlider) {
+        scaleSlider.addEventListener('input', e => {
+          state.hudScale = Math.max(0.6, Math.min(1.5, Number(e.target.value) / 100));
+          applyHudLayout();
+          saveHudLayout();
+        });
+      }
+
+      if (moveBtn && hudEl) {
+        moveBtn.addEventListener('click', () => {
+          state.moveMode = !state.moveMode;
+          moveBtn.textContent = state.moveMode ? 'ON' : 'OFF';
+          moveBtn.classList.toggle('is-active-toggle', state.moveMode);
+          hudEl.classList.toggle('move-mode', state.moveMode);
+        });
+      }
+
+      if (resetPosBtn && hudEl) {
+        resetPosBtn.addEventListener('click', () => {
+          state.hudX = null;
+          state.hudY = null;
+          state.hudScale = 1;
+          applyHudLayout();
+          saveHudLayout();
+        });
+      }
+
+      if (hudEl) {
+        let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+        const onStart = (clientX, clientY) => {
+          if (!state.moveMode) return;
+          dragging = true;
+          const r = hudEl.getBoundingClientRect();
+          origLeft = r.left;
+          origTop = r.top;
+          state.hudX = r.left;
+          state.hudY = r.top;
+          applyHudLayout();
+          startX = clientX;
+          startY = clientY;
+          hudEl.classList.add('is-dragging');
+        };
+        const onMove = (clientX, clientY) => {
+          if (!dragging) return;
+          state.hudX = Math.max(0, Math.min(window.innerWidth - 80, origLeft + (clientX - startX)));
+          state.hudY = Math.max(0, Math.min(window.innerHeight - 60, origTop + (clientY - startY)));
+          applyHudLayout();
+        };
+        const onEnd = () => {
+          if (!dragging) return;
+          dragging = false;
+          hudEl.classList.remove('is-dragging');
+          saveHudLayout();
+        };
+
+        hudEl.addEventListener('mousedown', e => { if (e.button === 0) onStart(e.clientX, e.clientY); });
+        window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', onEnd);
+        hudEl.addEventListener('touchstart', e => { if (e.touches && e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+        window.addEventListener('touchmove', e => { if (dragging && e.touches && e.touches[0]) { e.preventDefault(); onMove(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+        window.addEventListener('touchend', onEnd);
+      }
+
       swatches.forEach(btn => btn.addEventListener('click', () => applyTheme(btn.dataset.theme)));
       if (mgActionBtn) mgActionBtn.addEventListener('click', () => {
         resizeMgCanvas(); mg.score = 0; mg.level = 1; initBricks(true); mg.waveAnimTimer = 0.95; mg.waveBannerAlpha = 1;
